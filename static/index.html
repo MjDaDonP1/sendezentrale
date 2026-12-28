@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<!--
+  Sendezentrale
+  Copyright (C) 2026 Marvin Jaenich (ColdFro Games) - https://coldfrogames.online
+
+  Du hast die Wahl: Du darfst dieses Programm unter den Bedingungen der GNU General Public License
+  (Version 3 oder später) der Free Software Foundation nutzen, weitergeben und verändern, siehe LICENSE,
+  oder unter der Download-Lizenz von ColdFro Games, siehe LIZENZ-DOWNLOAD.md.
+  Es kommt OHNE JEDE GEWÄHRLEISTUNG. Fremdsoftware: NOTICE.md
+  Quellcode: https://coldfrogames.online/software/sendezentrale.html
+  SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-ColdFro-Download
+-->
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="author" content="Marvin Jaenich (ColdFro Games)">
+<meta name="publisher" content="ColdFro Games, https://coldfrogames.online">
+<meta name="copyright" content="© 2026 Marvin Jaenich (ColdFro Games)">
+<title>Sendezentrale</title>
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0E1420;
+    --panel:#161F2E;
+    --panel-2:#1C2839;
+    --line:#26344A;
+    --ink:#E8EDF4;
+    --muted:#7E8CA1;
+    --amber:#FFB454;
+    --amber-deep:#E2932E;
+    --led-on:#53E08C;
+    --led-off:#39465C;
+    --err:#F87171;
+    --warn:#FBBF24;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--bg);color:var(--ink);
+    font-family:"Inter",system-ui,sans-serif;
+    min-height:100vh;padding:32px 20px 64px;
+  }
+  .wrap{max-width:1060px;margin:0 auto}
+  header{margin-bottom:34px;display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}
+  h1{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;
+     font-size:clamp(30px,5vw,44px);letter-spacing:-0.02em}
+  h1 .dot{color:var(--amber)}
+  .sub{font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--muted)}
+  .ver{margin-left:auto;font-size:11.5px;opacity:.7}
+
+  .grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:22px}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+  .panel h2{font-family:"Bricolage Grotesque",sans-serif;font-weight:700;font-size:15px;
+    letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:16px}
+
+  /* Upload */
+  .drop{border:1.5px dashed var(--line);border-radius:10px;padding:26px 16px;text-align:center;
+    cursor:pointer;transition:border-color .15s,background .15s;color:var(--muted);font-size:14px}
+  .drop:hover,.drop.over{border-color:var(--amber);background:var(--panel-2);color:var(--ink)}
+  .drop strong{color:var(--ink)}
+  .drop:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+
+  /* Medienvorschau */
+  .preview{display:none;background:var(--panel-2);border:1px solid var(--line);
+    border-radius:10px;overflow:hidden;position:relative}
+  .preview.show{display:block}
+  .preview .media{width:100%;max-height:260px;object-fit:contain;background:#000;display:block}
+  .preview .bar{display:flex;justify-content:space-between;align-items:center;
+    padding:8px 12px;gap:10px}
+  .preview .info{font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--muted);
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .remove{background:none;border:1px solid var(--line);border-radius:7px;color:var(--err);
+    font-family:inherit;font-size:12.5px;font-weight:600;padding:5px 10px;cursor:pointer;flex:none}
+  .remove:hover{border-color:var(--err);background:rgba(248,113,113,.08)}
+
+  label{display:block;font-size:13px;font-weight:600;margin:18px 0 6px}
+  .labelrow{display:flex;justify-content:space-between;align-items:baseline;margin:18px 0 6px}
+  .labelrow label{margin:0}
+  .count{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--muted)}
+  .count.over{color:var(--err)}
+  input[type=text],textarea{width:100%;background:var(--panel-2);border:1px solid var(--line);
+    border-radius:8px;color:var(--ink);font-family:inherit;font-size:14px;padding:10px 12px;outline:none}
+  input[type=text]:focus,textarea:focus{border-color:var(--amber)}
+  textarea{min-height:96px;resize:vertical}
+
+  /* Kanäle */
+  .channels{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:8px}
+  .ch{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:12px;
+    cursor:pointer;display:flex;flex-direction:column;gap:8px;
+    transition:border-color .15s,box-shadow .15s;user-select:none}
+  .ch:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+  .ch .row{display:flex;align-items:center;justify-content:space-between}
+  .ch .name{font-weight:600;font-size:14px}
+  .ch .led{width:9px;height:9px;border-radius:50%;background:var(--led-off);flex:none}
+  .ch.configured .led{background:var(--led-on);box-shadow:0 0 8px rgba(83,224,140,.7)}
+  .ch .state{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--muted)}
+  .ch .check{font-family:"IBM Plex Mono",monospace;font-size:10.5px;color:var(--muted);
+    text-decoration:underline;background:none;border:none;cursor:pointer;text-align:left;padding:0}
+  .ch .check:hover{color:var(--amber)}
+  .ch.on{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber),0 0 18px rgba(255,180,84,.18)}
+  .ch.on .state{color:var(--amber)}
+  .ch.soon{opacity:.45;cursor:not-allowed}
+
+  /* Plattform-Warnungen */
+  .warnings{display:none;margin-top:14px;border:1px solid rgba(251,191,36,.4);
+    background:rgba(251,191,36,.06);border-radius:8px;padding:10px 12px;
+    font-size:13px;color:var(--warn)}
+  .warnings.show{display:block}
+  .warnings div{margin:2px 0}
+
+  .send{margin-top:24px;width:100%;background:linear-gradient(180deg,var(--amber),var(--amber-deep));
+    color:#1A1206;border:none;border-radius:10px;font-family:"Bricolage Grotesque",sans-serif;
+    font-weight:800;font-size:17px;letter-spacing:.08em;padding:15px;cursor:pointer;
+    transition:filter .15s,transform .05s}
+  .send:hover{filter:brightness(1.08)}
+  .send:active{transform:translateY(1px)}
+  .send:disabled{filter:grayscale(.7) brightness(.6);cursor:wait}
+  .send.onair{animation:pulse 1.1s ease-in-out infinite}
+  @keyframes pulse{50%{filter:brightness(1.25)}}
+  @media(prefers-reduced-motion:reduce){.send.onair{animation:none}}
+
+  /* Protokoll */
+  .log{display:flex;flex-direction:column;gap:12px;max-height:640px;overflow-y:auto}
+  .entry{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  .entry .head{display:flex;justify-content:space-between;gap:10px;margin-bottom:8px}
+  .entry .t{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .entry .time{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--muted);flex:none}
+  .entry .res{font-family:"IBM Plex Mono",monospace;font-size:12px;display:flex;flex-direction:column;gap:3px}
+  .res .ok{color:var(--led-on)}
+  .res .fail{color:var(--err)}
+  .res a{color:var(--amber);text-decoration:none}
+  .res a:hover{text-decoration:underline}
+  .empty{color:var(--muted);font-size:13px;font-family:"IBM Plex Mono",monospace}
+  /* Sofort / Planen */
+  .mode{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:22px;background:var(--panel-2);
+    border:1px solid var(--line);border-radius:10px;padding:4px}
+  .seg{background:none;border:none;border-radius:7px;color:var(--muted);font-family:inherit;
+    font-size:13.5px;font-weight:600;padding:9px;cursor:pointer}
+  .seg.on{background:var(--panel);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+  .seg:focus-visible{outline:2px solid var(--amber);outline-offset:1px}
+  .when{display:none}
+  .when.show{display:block}
+  input[type=datetime-local]{width:100%;background:var(--panel-2);border:1px solid var(--line);
+    border-radius:8px;color:var(--ink);font-family:inherit;font-size:14px;padding:10px 12px;
+    outline:none;color-scheme:dark}
+  input[type=datetime-local]:focus{border-color:var(--amber)}
+  span.hint{display:block;margin-top:6px;font-size:12px;color:var(--muted)}
+
+  /* Rechte Spalte */
+  .side{display:flex;flex-direction:column;gap:22px;min-width:0}
+  .plan{display:flex;flex-direction:column;gap:10px;max-height:420px;overflow-y:auto}
+  .pe{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:11px 13px}
+  .pe .head{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+  .pe .when-t{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--amber);flex:none}
+  .pe .t{font-weight:600;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pe .meta{font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--muted);margin-top:5px}
+  .pe .why{font-size:12px;color:var(--err);margin-top:6px;word-break:break-word}
+  .pe .acts{display:flex;gap:8px;margin-top:8px}
+  .pe .acts button{background:none;border:1px solid var(--line);border-radius:7px;color:var(--ink);
+    font-family:inherit;font-size:12px;font-weight:600;padding:4px 10px;cursor:pointer}
+  .pe .acts button:hover{border-color:var(--amber)}
+  .pe .acts .del{color:var(--err)}
+  .badge{font-family:"IBM Plex Mono",monospace;font-size:10.5px;padding:1px 7px;border-radius:99px;
+    border:1px solid var(--line);margin-left:6px}
+  .badge.geplant{color:var(--amber);border-color:rgba(255,180,84,.5)}
+  .badge.laeuft{color:var(--ink)}
+  .badge.gepostet{color:var(--led-on);border-color:rgba(83,224,140,.5)}
+  .geheim{-webkit-text-security:disc}
+  .badge.fehler{color:var(--err);border-color:rgba(248,113,113,.5)}
+  .pe.done{opacity:.6}
+  .planerr{font-size:12.5px;color:var(--err)}
+
+  /* Zugänge */
+  .hbtn{background:none;border:1px solid var(--line);border-radius:8px;color:var(--ink);
+    font-family:inherit;font-size:13px;font-weight:600;padding:6px 12px;cursor:pointer}
+  .hbtn:hover{border-color:var(--amber)}
+  dialog.acc{margin:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:var(--radius);
+    padding:24px;width:min(640px,94vw);max-height:90vh;overflow:auto}
+  dialog.acc::backdrop{background:rgba(5,8,14,.7)}
+  .acc h2{font-family:"Bricolage Grotesque",sans-serif;font-size:20px;margin-bottom:4px}
+  .acc .lead{font-size:13px;color:var(--muted);margin-bottom:18px}
+  .acc section{border-top:1px solid var(--line);padding-top:16px;margin-top:16px}
+  .acc h3{font-size:15px;margin-bottom:6px}
+  .acc .st{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--muted);margin-bottom:10px;line-height:1.6}
+  .acc .st .good{color:var(--led-on)} .acc .st .bad{color:var(--warn)}
+  .acc ol{font-size:13px;color:var(--muted);margin:0 0 10px 18px;line-height:1.55}
+  .acc a{color:var(--amber)}
+  .acc textarea{min-height:70px;font-family:"IBM Plex Mono",monospace;font-size:12px}
+  .acc .row2{display:flex;gap:10px;align-items:center;margin-top:8px}
+  .acc .go{background:var(--amber);color:#1A1206;border:none;border-radius:8px;font-weight:700;
+    font-family:inherit;padding:9px 14px;cursor:pointer}
+  .acc .go:disabled{opacity:.5;cursor:wait}
+  .acc .res{font-size:13px;margin-top:8px}
+  .acc .res.ok{color:var(--led-on)} .acc .res.fail{color:var(--err)}
+  .acc .close{float:right}
+
+  .acc .step{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+  .acc .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .acc .grid2 label,.acc .one label{margin:0 0 4px;font-size:12px;font-weight:600}
+  .acc input[type=text],.acc input[type=password],.acc select{width:100%;background:var(--panel-2);border:1px solid var(--line);
+    border-radius:8px;color:var(--ink);font-family:"IBM Plex Mono",monospace;font-size:12.5px;padding:9px 11px;outline:none}
+  .acc input:focus,.acc select:focus{border-color:var(--amber)}
+  .acc input[type=file]{font-size:12.5px;color:var(--muted)}
+  .acc .sec{background:none;border:1px solid var(--amber);color:var(--amber);border-radius:8px;font-weight:700;
+    font-family:inherit;padding:8px 13px;cursor:pointer}
+  .acc .sec:disabled{opacity:.5;cursor:wait}
+  .acc .badge-ok{color:var(--led-on)} .acc .badge-no{color:var(--warn)}
+
+  /* Info & Impressum */
+  .about p{font-size:13.5px;line-height:1.55;color:var(--muted)}
+  .about p+p{margin-top:8px}
+  .about b{color:var(--ink)}
+  .about .publisher{display:flex;gap:16px;align-items:center;margin-top:16px}
+  .about .normen{width:96px;height:96px;flex:none;border-radius:10px;background:#bfefff;image-rendering:pixelated}
+  .about .links{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:14px}
+
+  dialog.hint{width:min(520px,92vw)}
+  .hint ul{margin:8px 0 4px 18px;font-size:13.5px;line-height:1.55}
+  .hint li b{color:var(--ink)}
+  .hint .ch-h{margin-top:10px;font-weight:700}
+  .ch.unready .state{color:var(--warn)}
+
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);
+    background:var(--panel-2);border:1px solid var(--line);border-radius:10px;
+    padding:11px 16px;font-size:13.5px;max-width:min(560px,90vw);display:none;z-index:9}
+  .toast.show{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Sendezentrale<span class="dot">.</span></h1>
+    <span class="sub">1× hochladen &nbsp;·&nbsp; überall senden</span>
+    <span class="sub ver" id="ver"></span>
+    <button type="button" class="hbtn" id="accBtn">Zugänge</button>
+    <button type="button" class="hbtn" id="aboutBtn">Info &amp; Impressum</button>
+  </header>
+
+  <div class="grid">
+    <section class="panel">
+      <h2>Neuer Beitrag</h2>
+
+      <div class="drop" id="drop" tabindex="0" role="button" aria-label="Datei auswählen">
+        <span><strong>Video oder Bild hierher ziehen</strong><br>oder klicken zum Auswählen</span>
+        <input type="file" id="file" accept="video/*,image/*" hidden>
+      </div>
+
+      <div class="preview" id="preview">
+        <video class="media" id="pvVideo" controls muted style="display:none"></video>
+        <img class="media" id="pvImage" alt="Vorschau" style="display:none">
+        <div class="bar">
+          <span class="info" id="pvInfo"></span>
+          <button class="remove" id="removeBtn" type="button">✕ Entfernen</button>
+        </div>
+      </div>
+
+      <div class="labelrow">
+        <label for="title">Titel</label>
+        <span class="count" id="titleCount"></span>
+      </div>
+      <input type="text" id="title" placeholder="z.B. Devlog #12 — Bosskampf!">
+
+      <div class="labelrow">
+        <label for="caption">Beschreibung / Caption</label>
+        <span class="count" id="capCount"></span>
+      </div>
+      <textarea id="caption" placeholder="Text, Hashtags, Links …"></textarea>
+
+      <label>Kanäle</label>
+      <div class="channels" id="channels"></div>
+
+      <div class="warnings" id="warnings"></div>
+
+      <div class="mode" role="radiogroup" aria-label="Wann senden">
+        <button type="button" class="seg on" data-mode="now" role="radio" aria-checked="true">Sofort senden</button>
+        <button type="button" class="seg" data-mode="plan" role="radio" aria-checked="false">Planen</button>
+      </div>
+      <div class="when" id="whenBox">
+        <label for="when">Zeitpunkt</label>
+        <input type="datetime-local" id="when">
+        <span class="hint">Zu diesem Zeitpunkt muss der PC laufen und die Sendezentrale geöffnet sein.</span>
+      </div>
+
+      <button class="send" id="send">Senden</button>
+    </section>
+
+    <div class="side">
+      <section class="panel">
+        <h2>Geplant</h2>
+        <div class="plan" id="plan"><span class="empty">Nichts geplant.</span></div>
+      </section>
+      <section class="panel">
+        <h2>Sendeprotokoll</h2>
+        <div class="log" id="log"><span class="empty">Noch nichts gesendet.</span></div>
+      </section>
+    </div>
+  </div>
+</div>
+<dialog class="acc" id="acc" aria-labelledby="accTitle">
+  <button type="button" class="hbtn close" id="accClose">Schließen</button>
+  <h2 id="accTitle">Zugänge</h2>
+  <p class="lead">Richte nur die Kanäle ein, die du nutzt — jeder funktioniert auch allein.
+    Ein Kanal wird erst grün, wenn alles vollständig ist. Eingaben werden nur hier am PC angenommen,
+    nie über die Tunnel-Adresse. Geheimcodes werden nie wieder angezeigt.</p>
+
+  <section>
+    <h3>Facebook &amp; Instagram</h3>
+    <div class="st" id="stMeta">lädt …</div>
+    <div class="step">Schritt 1 · Meta-App</div>
+    <div class="grid2">
+      <div><label for="mAppId">App-ID</label><input type="text" id="mAppId" inputmode="numeric" autocomplete="off"></div>
+      <div><label for="mSecret">App-Geheimcode</label><input type="text" class="geheim" id="mSecret" autocomplete="off" spellcheck="false"></div>
+      <div><label for="mPage">Seiten-ID (optional)</label><input type="text" id="mPage" inputmode="numeric" autocomplete="off" placeholder="wird sonst ermittelt"></div>
+    </div>
+    <p class="hint-s" style="font-size:12px;color:var(--muted);margin-top:6px">developers.facebook.com → deine App → App-Einstellungen → Allgemeines.</p>
+    <div class="row2"><button type="button" class="sec" id="saveMeta">Speichern</button></div>
+    <div class="res" id="resSaveMeta"></div>
+    <div class="step">Schritt 2 · Token umwandeln</div>
+    <ol>
+      <li><a href="https://developers.facebook.com/tools/explorer" target="_blank" rel="noopener">Graph API Explorer</a> öffnen, deine App wählen, „User Token“.</li>
+      <li>Berechtigungen: pages_show_list, pages_read_engagement, pages_manage_posts — für Instagram zusätzlich instagram_basic, instagram_content_publish.</li>
+      <li>„Generate Access Token“, Seite (und Instagram-Konto) freigeben, Token kopieren.</li>
+    </ol>
+    <textarea id="tokMeta" placeholder="Kurzlebiges Nutzer-Token einfügen" autocomplete="off" spellcheck="false"></textarea>
+    <div class="row2"><button type="button" class="go" data-kanal="meta">Umwandeln &amp; speichern</button></div>
+    <div class="res" id="resMeta"></div>
+  </section>
+
+  <section>
+    <h3>Threads</h3>
+    <div class="st" id="stThreads">lädt …</div>
+    <div class="step">Schritt 1 · Threads-App-Geheimcode</div>
+    <div class="one"><label for="tSecret">Threads-App-Geheimcode</label><input type="text" class="geheim" id="tSecret" autocomplete="off" spellcheck="false"></div>
+    <p style="font-size:12px;color:var(--muted);margin-top:6px">Meta-App → App-Einstellungen → Allgemeines → App-Geheimcode von Threads.</p>
+    <div class="row2"><button type="button" class="sec" id="saveThreads">Speichern</button></div>
+    <div class="res" id="resSaveThreads"></div>
+    <div class="step">Schritt 2 · Token umwandeln</div>
+    <ol>
+      <li>Im <a href="https://developers.facebook.com/tools/explorer" target="_blank" rel="noopener">Graph API Explorer</a> oben die Threads-Domain wählen.</li>
+      <li>„Generate Threads Access Token“, mit deinem Threads-Konto bestätigen, Token kopieren.</li>
+    </ol>
+    <textarea id="tokThreads" placeholder="Kurzlebiges Threads-Token einfügen" autocomplete="off" spellcheck="false"></textarea>
+    <div class="row2"><button type="button" class="go" data-kanal="threads">Umwandeln &amp; speichern</button></div>
+    <div class="res" id="resThreads"></div>
+  </section>
+
+  <section>
+    <h3>YouTube &amp; YT Shorts</h3>
+    <div class="st" id="stYoutube">lädt …</div>
+    <div class="step">Schritt 1 · Google-Client und Kanal</div>
+    <div class="one"><label for="yFile">client_secret.json (Google Cloud Console → Clients → Desktop-App)</label>
+      <input type="file" id="yFile" accept=".json,application/json"></div>
+    <div class="grid2" style="margin-top:10px">
+      <div><label for="yChannel">Kanal-ID (Kanalsperre)</label><input type="text" id="yChannel" placeholder="UC…" autocomplete="off"></div>
+      <div><label for="yPrivacy">Sichtbarkeit</label>
+        <select id="yPrivacy"><option value="public">öffentlich</option><option value="unlisted">nicht gelistet</option><option value="private">privat</option></select></div>
+    </div>
+    <div class="row2"><button type="button" class="sec" id="saveYoutube">Speichern</button></div>
+    <div class="res" id="resSaveYoutube"></div>
+    <div class="step">Schritt 2 · Bei Google anmelden</div>
+    <p style="font-size:12px;color:var(--muted)">Öffnet ein Google-Fenster in deinem Browser. Bei der Kontoauswahl den Kanal wählen, auf den gepostet werden soll.</p>
+    <div class="row2"><button type="button" class="go" id="ytLogin">Bei Google anmelden</button></div>
+    <div class="res" id="resYoutube"></div>
+  </section>
+</dialog>
+
+<dialog class="acc hint" id="hint" aria-labelledby="hintTitle">
+  <h2 id="hintTitle">Noch nicht bereit</h2>
+  <p class="lead" id="hintLead">Es wurde nichts gesendet. Das fehlt noch:</p>
+  <div id="hintList"></div>
+  <div class="row2" style="margin-top:16px">
+    <button type="button" class="go" id="hintSetup">Zugänge öffnen</button>
+    <button type="button" class="hbtn" id="hintOk">OK</button>
+  </div>
+</dialog>
+
+<dialog class="acc about" id="about" aria-labelledby="aboutTitle">
+  <button type="button" class="hbtn close" id="aboutClose">Schließen</button>
+  <h2 id="aboutTitle">Info &amp; Impressum</h2>
+  <div class="publisher">
+    <img class="normen" src="/static/normen.png" width="96" height="96" alt="Normen, die Pixelfigur von ColdFro Games">
+    <p><b>ColdFro Games</b><br>Marvin Jaenich, Aalen<br>
+      <a href="mailto:hello@coldfrogames.online">hello@coldfrogames.online</a></p>
+  </div>
+  <p class="links">
+    <a href="https://coldfrogames.online/" target="_blank" rel="noopener noreferrer">Website</a>
+    <a href="https://coldfrogames.online/impressum.html" target="_blank" rel="noopener noreferrer">Impressum</a>
+    <a href="https://coldfrogames.online/datenschutz.html" target="_blank" rel="noopener noreferrer">Datenschutz</a>
+    <a href="https://coldfrogames.online/software/sendezentrale.html" target="_blank" rel="noopener noreferrer">Quellcode und Updates</a>
+  </p>
+
+  <section>
+    <h3>Version</h3>
+    <p>Sendezentrale <span id="aboutVer"></span></p>
+  </section>
+
+  <section>
+    <h3>Deine Daten</h3>
+    <p>Zugangsdaten, Verlauf und geplante Beiträge liegen nur auf diesem PC. Beiträge gehen direkt an die Dienste,
+      die du auswählst. Instagram und Threads holen Bilder und Videos über einen Cloudflare-Tunnel bei dir ab.
+      ColdFro Games bekommt davon nichts.</p>
+    <p>Die Schriften lädt diese Seite von Google Fonts. Dabei sieht Google deine IP-Adresse.</p>
+  </section>
+
+  <section>
+    <h3>Dienste</h3>
+    <p>Für Beiträge gelten die Bedingungen des jeweiligen Dienstes:
+      <a href="https://www.facebook.com/legal/terms" target="_blank" rel="noopener noreferrer">Facebook</a>,
+      <a href="https://help.instagram.com/581066165581870" target="_blank" rel="noopener noreferrer">Instagram</a>,
+      <a href="https://help.instagram.com/769983657850450" target="_blank" rel="noopener noreferrer">Threads</a>,
+      <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">YouTube</a>
+      (dazu die <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Datenschutzerklärung von Google</a>).
+      Die Namen sind Marken ihrer Inhaber. Die Sendezentrale ist kein Angebot dieser Firmen.</p>
+  </section>
+
+  <section>
+    <h3>Lizenz</h3>
+    <p>© 2026 Marvin Jaenich (ColdFro Games). Du hast die Wahl zwischen zwei Lizenzen:</p>
+    <p><b><a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener noreferrer">GNU GPL Version 3</a>
+      oder später:</b> Du darfst das Programm nutzen, weitergeben und verändern. Veränderte Fassungen müssen als
+      verändert erkennbar sein und dürfen mit dem Namen ColdFro Games und der Figur Normen nicht so auftreten,
+      als kämen sie von mir.</p>
+    <p><b><a href="https://coldfrogames.online/lizenz.html" target="_blank" rel="noopener noreferrer">Download-Lizenz</a>
+      von ColdFro Games:</b> Du darfst das Programm kostenlos nutzen und unverändert weitergeben.</p>
+    <p>Die Texte liegen als LICENSE und LIZENZ-DOWNLOAD.md im Programmordner.</p>
+  </section>
+
+  <section>
+    <h3>Gewährleistung</h3>
+    <p>Das Programm ist kostenlos und kommt ohne Gewährleistung, soweit das Gesetz das zulässt.</p>
+  </section>
+
+  <section>
+    <h3>Fremdsoftware</h3>
+    <p>FastAPI (MIT), Uvicorn (BSD-3-Clause), python-multipart, Requests, Google API Client und
+      google-auth-oauthlib (Apache-2.0). Schriften: Bricolage Grotesque, Inter und IBM Plex Mono (SIL OFL 1.1).
+      Genaue Angaben stehen in NOTICE.md im Programmordner.</p>
+  </section>
+</dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+/* Plattform-Regeln: was jeder Kanal braucht bzw. begrenzt */
+const PLATFORMS = [
+  {id:"youtube",        name:"YouTube",   needs:"video", titleMax:100, capMax:5000},
+  {id:"youtube_shorts", name:"YT Shorts", needs:"video", titleMax:100, capMax:5000,
+   maxSec:180, portrait:true},
+  {id:"instagram",      name:"Instagram", needs:"media", capMax:2200, portrait:true},
+  {id:"facebook",       name:"Facebook",  needs:null,    capMax:60000},
+  {id:"threads",        name:"Threads",   needs:null,    maxSec:300, threads:true},
+  {id:"tiktok",         name:"TikTok",    needs:"video", capMax:2200, maxSec:600, portrait:true,
+   soon:true},  // erst nach TikTok-Audit freischalten: soon entfernen
+];
+const NAMES = Object.fromEntries(PLATFORMS.map(p => [p.id, p.name]));
+let mode = "now";
+let readyInfo = {};      // pro Kanal: {bereit, fehlt, hinweise}
+let hardProblems = [];   // [[kanal, text], …] — verhindert das Senden
+
+/* Threads zählt Titel + Text zusammen, Emojis mit ihrer UTF-8-Länge */
+function threadsLength(s){
+  let n = 0;
+  for(const ch of s){
+    const cp = ch.codePointAt(0);
+    const emoji = cp >= 0x1F000 || (cp >= 0x2600 && cp <= 0x27BF) || cp === 0x200D || cp === 0xFE0F;
+    n += emoji ? new TextEncoder().encode(ch).length : 1;
+  }
+  return n;
+}
+const selected = new Set();
+let status = {};
+let media = null; // {type:"video"|"image", duration, width, height, sizeMB, name}
+
+const $ = id => document.getElementById(id);
+/* Text sicher in HTML einsetzen (z. B. Titel mit < oder & ) */
+const esc = s => String(s ?? "").replace(/[&<>"']/g,
+  c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function toast(msg, ms=6000){
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove("show"), ms);
+}
+
+/* ---------- Kanäle ---------- */
+function renderChannels(){
+  const box = $("channels"); box.innerHTML = "";
+  for(const p of PLATFORMS){
+    if(p.soon){
+      const el = document.createElement("div");
+      el.className = "ch soon";
+      el.setAttribute("aria-disabled","true");
+      el.title = "Wird freigeschaltet, sobald TikTok die App geprüft hat.";
+      el.innerHTML = `<div class="row"><span class="name">${p.name}</span><span class="led"></span></div>
+        <span class="state">in Vorbereitung</span>`;
+      box.appendChild(el);
+      continue;
+    }
+    const configured = !!status[p.id];
+    const el = document.createElement("div");
+    el.className = "ch" + (configured?" configured":" unready") + (selected.has(p.id)?" on":"");
+    el.title = configured ? "" : "Fehlt: " + (readyInfo[p.id]?.fehlt || []).join(" · ");
+    el.tabIndex = 0; el.setAttribute("role","switch");
+    el.setAttribute("aria-checked", selected.has(p.id));
+    el.innerHTML = `
+      <div class="row"><span class="name">${p.name}</span><span class="led"></span></div>
+      <span class="state">${selected.has(p.id)?"AKTIV":(configured?"bereit":"unvollständig")}</span>
+      ${configured?`<button class="check" type="button">Verbindung prüfen</button>`:""}`;
+    const toggle = () => {
+      if(!configured && !selected.has(p.id)){
+        showHint({[p.id]: readyInfo[p.id]?.fehlt || ["Zugang fehlt"]},
+                 `${p.name} ist noch nicht vollständig eingerichtet. Die anderen Kanäle funktionieren unabhängig davon:`);
+        return;
+      }
+      selected.has(p.id)?selected.delete(p.id):selected.add(p.id); refresh();
+    };
+    el.addEventListener("click", e => { if(!e.target.classList.contains("check")) toggle(); });
+    el.addEventListener("keydown", e => { if(e.key===" "||e.key==="Enter"){e.preventDefault();toggle();} });
+    const chk = el.querySelector(".check");
+    if(chk) chk.addEventListener("click", async () => {
+      chk.textContent = "prüfe …";
+      try{
+        const r = await (await fetch(`/api/verify/${p.id}`)).json();
+        toast((r.ok?"✔ ":"✘ ") + p.name + ": " + r.message, r.ok?5000:12000);
+      }catch(e){ toast("✘ Prüfung fehlgeschlagen: " + e.message); }
+      chk.textContent = "Verbindung prüfen";
+    });
+    box.appendChild(el);
+  }
+}
+
+/* ---------- Plattform-Checks & Zähler ---------- */
+function refresh(){
+  renderChannels();
+  const sel = PLATFORMS.filter(p => selected.has(p.id));
+  const hard = [], soft = [];
+  const text = [$("title").value, $("caption").value].filter(Boolean).join("\n\n").trim();
+  for(const p of sel){
+    if(p.needs === "video" && (!media || media.type !== "video")) hard.push([p.id, "braucht eine Videodatei"]);
+    if(p.needs === "media" && !media) hard.push([p.id, "braucht ein Bild oder Video"]);
+    if((p.id === "facebook" || p.threads) && !media && !text) hard.push([p.id, "braucht Text oder ein Medium"]);
+    if(media && (p.id === "instagram" || p.threads) && mode === "now" && readyInfo._tunnel === false)
+      hard.push([p.id, "Tunnel läuft nicht — Sendezentrale.bat mit cloudflared.exe im Ordner starten"]);
+    if(media && media.type === "video"){
+      if(p.maxSec && media.duration > p.maxSec) soft.push(`${p.name}: Video lang (${Math.round(media.duration)}s, empfohlen max. ${p.maxSec}s).`);
+      if(p.portrait && media.width > media.height) soft.push(`${p.name}: Hochformat (9:16) empfohlen — dein Video ist Querformat.`);
+    }
+    if(p.threads){
+      const len = threadsLength(text);
+      if(len > 500) hard.push([p.id, `Text zu lang (${len} von 500, Titel zählt mit, Emojis mehrfach)`]);
+      if(media && media.type === "image" && !/\.(jpe?g|png)$/i.test(media.name)) hard.push([p.id, "nimmt nur JPEG- oder PNG-Bilder"]);
+    }
+    for(const h of (readyInfo[p.id]?.hinweise || [])) soft.push(`${p.name}: ${h}`);
+  }
+  if(mode === "plan" && !$("when").value) hard.push(["_plan", "bitte Datum und Uhrzeit wählen"]);
+  hardProblems = hard;
+  const w = $("warnings");
+  w.innerHTML = hard.map(([id, t]) => `<div>✘ ${esc(NAMES[id] || "Planen")}: ${esc(t)}</div>`).join("")
+              + soft.map(t => `<div>⚠ ${esc(t)}</div>`).join("");
+  w.classList.toggle("show", hard.length + soft.length > 0);
+  const titleMax = Math.min(...sel.filter(p=>p.titleMax).map(p=>p.titleMax), Infinity);
+  const capMax   = Math.min(...sel.filter(p=>p.capMax).map(p=>p.capMax), Infinity);
+  updCount($("title").value.length, titleMax, $("titleCount"));
+  updCount($("caption").value.length, capMax, $("capCount"));
+}
+function updCount(len, max, el){
+  if(!isFinite(max)){ el.textContent = len ? `${len}` : ""; el.classList.remove("over"); return; }
+  el.textContent = `${len} / ${max}`;
+  el.classList.toggle("over", len > max);
+}
+$("title").addEventListener("input", refresh);
+$("caption").addEventListener("input", refresh);
+
+/* ---------- Upload & Vorschau ---------- */
+const drop = $("drop"), fileInput = $("file");
+drop.addEventListener("click", () => fileInput.click());
+drop.addEventListener("keydown", e => { if(e.key==="Enter"||e.key===" "){e.preventDefault();fileInput.click();} });
+drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("over"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+drop.addEventListener("drop", e => {
+  e.preventDefault(); drop.classList.remove("over");
+  if(e.dataTransfer.files.length){ fileInput.files = e.dataTransfer.files; loadPreview(); }
+});
+fileInput.addEventListener("change", loadPreview);
+
+function loadPreview(){
+  const f = fileInput.files[0];
+  if(!f){ clearMedia(); return; }
+  const url = URL.createObjectURL(f);
+  const isVideo = f.type.startsWith("video");
+  const v = $("pvVideo"), img = $("pvImage");
+  v.style.display = isVideo ? "block" : "none";
+  img.style.display = isVideo ? "none" : "block";
+
+  const done = (w,h,dur) => {
+    media = {type:isVideo?"video":"image", duration:dur||0, width:w, height:h,
+             sizeMB:(f.size/1048576), name:f.name};
+    const parts = [f.name, `${media.sizeMB.toFixed(1)} MB`, `${w}×${h}`];
+    if(isVideo) parts.push(`${Math.round(dur)}s`);
+    $("pvInfo").textContent = parts.join("  ·  ");
+    $("preview").classList.add("show");
+    drop.style.display = "none";
+    refresh();
+  };
+  if(isVideo){
+    v.src = url;
+    v.onloadedmetadata = () => done(v.videoWidth, v.videoHeight, v.duration);
+  }else{
+    img.src = url;
+    img.onload = () => done(img.naturalWidth, img.naturalHeight, 0);
+  }
+}
+
+function clearMedia(){
+  fileInput.value = "";
+  media = null;
+  $("pvVideo").removeAttribute("src");
+  $("pvImage").removeAttribute("src");
+  $("preview").classList.remove("show");
+  drop.style.display = "block";
+  refresh();
+}
+$("removeBtn").addEventListener("click", clearMedia);
+
+/* ---------- Protokoll ---------- */
+function renderHistory(entries){
+  const log = $("log");
+  if(!entries.length){ log.innerHTML = '<span class="empty">Noch nichts gesendet.</span>'; return; }
+  log.innerHTML = "";
+  for(const e of entries){
+    const div = document.createElement("div");
+    div.className = "entry";
+    const lines = Object.entries(e.results).map(([pf,r]) => {
+      const name = (PLATFORMS.find(p=>p.id===pf)||{name:pf}).name;
+      const link = r.url ? ` <a href="${esc(r.url)}" target="_blank" rel="noopener">öffnen</a>` : "";
+      return `<span class="${r.ok?"ok":"fail"}">${r.ok?"✔":"✘"} ${esc(name)} — ${esc(r.message)}${link}</span>`;
+    }).join("");
+    const via = e.source === "timer" ? " · Timer" : "";
+    div.innerHTML = `
+      <div class="head"><span class="t">${esc(e.title || e.file || "Beitrag")}</span>
+      <span class="time">${esc(e.time.replace("T"," "))}${via}</span></div>
+      <div class="res">${lines}</div>`;
+    log.appendChild(div);
+  }
+}
+async function loadHistory(){
+  try{ renderHistory(await (await fetch("/api/history")).json()); }catch(e){}
+}
+async function loadStatus(){
+  try{
+    readyInfo = await (await fetch("/api/ready")).json();
+    status = Object.fromEntries(Object.entries(readyInfo).filter(([k]) => !k.startsWith("_")).map(([k, v]) => [k, v.bereit]));
+  }catch(e){}
+  refresh();
+}
+
+/* ---------- Hinweisfenster: was fehlt noch? ---------- */
+function showHint(problems, lead){
+  $("hintLead").textContent = lead || "Es wurde nichts gesendet. Das fehlt noch:";
+  $("hintList").innerHTML = Object.entries(problems).map(([id, list]) =>
+    `<div class="ch-h">${esc(NAMES[id] || (id === "_plan" ? "Planen" : id))}</div><ul>${list.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`).join("");
+  $("hint").showModal();
+}
+$("hintOk").addEventListener("click", () => $("hint").close());
+$("hintSetup").addEventListener("click", () => { $("hint").close(); openAccess(); });
+
+/* ---------- Sofort / Planen ---------- */
+function pad(n){ return String(n).padStart(2,"0"); }
+function localInput(d){
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function setMode(m){
+  mode = m;
+  document.querySelectorAll(".seg").forEach(b => {
+    const on = b.dataset.mode === m;
+    b.classList.toggle("on", on); b.setAttribute("aria-checked", on);
+  });
+  $("whenBox").classList.toggle("show", m === "plan");
+  if(m === "plan" && !$("when").value){
+    const d = new Date(Date.now() + 60*60*1000); d.setMinutes(0, 0, 0);  // nächste volle Stunde
+    $("when").value = localInput(d);
+  }
+  $("when").min = localInput(new Date());
+  $("send").textContent = m === "plan" ? "Planen" : "Senden";
+  refresh();
+}
+document.querySelectorAll(".seg").forEach(b => b.addEventListener("click", () => setMode(b.dataset.mode)));
+$("when").addEventListener("input", refresh);
+
+/* ---------- Geplante Posts ---------- */
+function fmtWhen(s){
+  const d = new Date(String(s).replace(" ", "T"));
+  if(isNaN(d)) return s;
+  const day = d.toLocaleDateString("de-DE", {weekday:"short", day:"2-digit", month:"2-digit"});
+  return `${day} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function badge(status){
+  const s = String(status || "");
+  if(s.startsWith("fehler")) return `<span class="badge fehler">Fehler</span>`;
+  if(s === "läuft") return `<span class="badge laeuft">läuft …</span>`;
+  if(s === "gepostet") return `<span class="badge gepostet">gepostet</span>`;
+  return `<span class="badge geplant">${esc(s || "?")}</span>`;
+}
+function renderPlan(data){
+  const box = $("plan");
+  if(data.fehler){ box.innerHTML = `<span class="planerr">⚠ ${esc(data.fehler)}</span>`; return; }
+  const posts = (data.posts || []).filter(p => p && typeof p === "object");
+  if(!posts.length){ box.innerHTML = '<span class="empty">Nichts geplant.</span>'; return; }
+  const key = p => String(p.when || "");
+  const open = posts.filter(p => p.status !== "gepostet").sort((a,b) => key(a).localeCompare(key(b)));
+  const done = posts.filter(p => p.status === "gepostet").sort((a,b) => key(b).localeCompare(key(a))).slice(0, 5);
+  box.innerHTML = "";
+  for(const p of [...open, ...done]){
+    const div = document.createElement("div");
+    div.className = "pe" + (p.status === "gepostet" ? " done" : "");
+    const chans = (p.channels || []).map(c => NAMES[c] || c).join(", ");
+    const isErr = String(p.status || "").startsWith("fehler");
+    const why = isErr ? `<div class="why">${esc(String(p.status).replace(/^fehler:\s*/, ""))}</div>` : "";
+    const acts = [];
+    if(isErr) acts.push(`<button type="button" class="retry">Erneut versuchen</button>`);
+    if(p.status !== "läuft" && p.status !== "gepostet") acts.push(`<button type="button" class="del">Löschen</button>`);
+    div.innerHTML = `
+      <div class="head"><span class="t">${esc(p.title || p.media || "Beitrag")}${badge(p.status)}</span>
+        <span class="when-t">${esc(fmtWhen(p.when))}</span></div>
+      <div class="meta">${esc(chans)}${p.media ? " · " + esc(p.media) : ""}</div>
+      ${why}${acts.length ? `<div class="acts">${acts.join("")}</div>` : ""}`;
+    const del = div.querySelector(".del");
+    if(del) del.addEventListener("click", async () => {
+      if(!confirmDelete(del)) return;
+      await planAction(`/api/plan/${encodeURIComponent(p.id)}`, "DELETE");
+    });
+    const retry = div.querySelector(".retry");
+    if(retry) retry.addEventListener("click", () =>
+      planAction(`/api/plan/${encodeURIComponent(p.id)}/retry`, "POST"));
+    box.appendChild(div);
+  }
+}
+/* Zweistufiges Löschen ohne Browser-Dialog: erster Klick fragt, zweiter löscht */
+function confirmDelete(btn){
+  if(btn.dataset.armed){ return true; }
+  btn.dataset.armed = "1"; btn.textContent = "Wirklich löschen?";
+  setTimeout(() => { if(btn.isConnected){ delete btn.dataset.armed; btn.textContent = "Löschen"; } }, 4000);
+  return false;
+}
+async function planAction(url, method){
+  try{
+    const r = await (await fetch(url, {method})).json();
+    toast((r.ok ? "✔ " : "✘ ") + r.message, r.ok ? 4000 : 9000);
+  }catch(e){ toast("✘ " + e.message); }
+  await loadPlan();
+  setTimeout(() => { loadPlan(); loadHistory(); }, 3000);
+}
+async function loadPlan(){
+  try{ renderPlan(await (await fetch("/api/plan")).json()); }catch(e){}
+}
+
+/* ---------- Senden / Planen ---------- */
+$("send").addEventListener("click", async () => {
+  if(!selected.size){ toast("Bitte mindestens einen Kanal einschalten."); return; }
+  // Vollständigkeit prüfen — nur senden, wenn alles bereit ist
+  await loadStatus();
+  const problems = {};
+  for(const id of selected){
+    const f = readyInfo[id]?.fehlt || [];
+    if(f.length) problems[id] = [...f];
+  }
+  for(const [id, t] of hardProblems) (problems[id] = problems[id] || []).push(t);
+  if(Object.keys(problems).length){
+    showHint(problems, mode === "plan" ? "Es wurde nichts geplant. Das fehlt noch:" : undefined);
+    return;
+  }
+  const btn = $("send");
+  const label = mode === "plan" ? "Planen" : "Senden";
+  btn.disabled = true;
+  if(mode === "now"){ btn.classList.add("onair"); btn.textContent = "ON AIR …"; }
+  else btn.textContent = "Wird geplant …";
+
+  const fd = new FormData();
+  if(fileInput.files[0]) fd.append("file", fileInput.files[0]);
+  fd.append("title", $("title").value);
+  fd.append("caption", $("caption").value);
+  // Kanäle immer in fester Reihenfolge senden, egal in welcher sie angeklickt wurden
+  fd.append("platforms", JSON.stringify(PLATFORMS.map(p => p.id).filter(id => selected.has(id))));
+  if(mode === "plan") fd.append("when", $("when").value);
+
+  try{
+    const res = await fetch(mode === "plan" ? "/api/plan" : "/api/post", {method:"POST", body:fd});
+    const data = await res.json();
+    if(!res.ok && data.fehlt){
+      showHint(data.fehlt, (data.error || data.message) + " Das fehlt noch:");
+    }else if(!res.ok){
+      toast(label + " fehlgeschlagen: " + (data.error || data.message || res.status), 9000);
+    }else if(mode === "plan"){
+      toast(`✔ Geplant für ${fmtWhen(data.entry.when)}.`);
+      clearMedia(); $("title").value = ""; $("caption").value = ""; refresh();
+    }
+    await Promise.all([loadHistory(), loadPlan()]);
+  }catch(e){
+    toast(label + " fehlgeschlagen: " + e.message, 9000);
+  }finally{
+    btn.disabled = false; btn.classList.remove("onair"); btn.textContent = label;
+  }
+});
+
+/* Version und Ordner oben anzeigen — so ist sofort sichtbar, welche Fassung läuft */
+async function loadVersion(){
+  try{
+    const v = await (await fetch("/api/version")).json();
+    const parts = String(v.ordner).split(/[\\/]/).filter(Boolean);
+    $("ver").textContent = `v${v.version} · ${parts.slice(-2).join("\\")}`;
+    $("ver").title = v.ordner;
+    $("aboutVer").textContent = `${v.version} vom ${v.datum}`;
+  }catch(e){}
+}
+$("aboutBtn").addEventListener("click", () => $("about").showModal());
+$("aboutClose").addEventListener("click", () => $("about").close());
+
+/* ---------- Zugänge ---------- */
+const yes = t => `<span class="good">${esc(t)}</span>`, no = t => `<span class="bad">${esc(t)}</span>`;
+function readyLines(ids){
+  const out = [];
+  for(const id of ids){
+    const r = readyInfo[id]; if(!r) continue;
+    out.push(r.bereit ? yes(`✔ ${NAMES[id]} bereit`) : no(`✘ ${NAMES[id]}: ${r.fehlt.join(" · ")}`));
+    for(const h of r.hinweise || []) out.push(no(`⚠ ${h}`));
+  }
+  return out;
+}
+async function loadAccess(){
+  try{
+    await loadStatus();
+    const [setup, tok] = await Promise.all([
+      fetch("/api/setup").then(r => r.json()), fetch("/api/tokens/status").then(r => r.json())]);
+    $("mAppId").value = setup.meta.app_id; $("mPage").value = setup.meta.page_id;
+    $("mSecret").value = ""; $("mSecret").placeholder = setup.meta.app_secret ? `gesetzt ${setup.meta.app_secret} — leer lassen = unverändert` : "noch nicht gesetzt";
+    $("tSecret").value = ""; $("tSecret").placeholder = setup.threads.app_secret ? `gesetzt ${setup.threads.app_secret} — leer lassen = unverändert` : "noch nicht gesetzt";
+    $("yChannel").value = setup.youtube.channel_id; $("yPrivacy").value = setup.youtube.privacy || "public";
+    const m = tok.meta, t = tok.threads;
+    $("stMeta").innerHTML = [...readyLines(["facebook", "instagram"]),
+      m.seite ? `Seite: ${esc(m.seite)}${m.ablauf ? " · Token " + esc(m.ablauf) : ""}` : ""].filter(Boolean).join("<br>");
+    $("stThreads").innerHTML = [...readyLines(["threads"]),
+      t.konto ? `Konto: @${esc(t.konto)}${t.gueltig_bis ? " · gültig bis " + esc(t.gueltig_bis) + ", verlängert sich automatisch" : ""}` : "",
+      t.fehler ? no("Letzte Verlängerung: " + t.fehler) : ""].filter(Boolean).join("<br>");
+    $("stYoutube").innerHTML = [...readyLines(["youtube"]),
+      setup.youtube.client_secret ? yes("✔ client_secret.json vorhanden") : no("client_secret.json fehlt"),
+      setup.youtube.angemeldet ? yes("✔ bei Google angemeldet") : no("noch nicht bei Google angemeldet")].join("<br>");
+  }catch(e){}
+}
+function openAccess(){ $("acc").showModal(); loadAccess(); }
+$("accBtn").addEventListener("click", openAccess);
+$("accClose").addEventListener("click", () => $("acc").close());
+
+async function submit(url, fd, btn, resEl, busy){
+  btn.disabled = true; resEl.className = "res"; resEl.textContent = busy || "speichere …";
+  try{
+    const r = await (await fetch(url, {method:"POST", body:fd})).json();
+    resEl.className = "res " + (r.ok ? "ok" : "fail"); resEl.textContent = (r.ok ? "✔ " : "✘ ") + r.message;
+    return r.ok;
+  }catch(e){ resEl.className = "res fail"; resEl.textContent = "✘ " + e.message; return false; }
+  finally{ btn.disabled = false; await loadAccess(); }
+}
+$("saveMeta").addEventListener("click", async () => {
+  const fd = new FormData();
+  fd.append("app_id", $("mAppId").value.trim()); fd.append("app_secret", $("mSecret").value.trim());
+  fd.append("page_id", $("mPage").value.trim());
+  await submit("/api/setup/meta", fd, $("saveMeta"), $("resSaveMeta"));
+});
+$("saveThreads").addEventListener("click", async () => {
+  const fd = new FormData(); fd.append("app_secret", $("tSecret").value.trim());
+  await submit("/api/setup/threads", fd, $("saveThreads"), $("resSaveThreads"));
+});
+$("saveYoutube").addEventListener("click", async () => {
+  const fd = new FormData();
+  if($("yFile").files[0]) fd.append("file", $("yFile").files[0]);
+  fd.append("channel_id", $("yChannel").value.trim()); fd.append("privacy", $("yPrivacy").value);
+  if(await submit("/api/setup/youtube", fd, $("saveYoutube"), $("resSaveYoutube"))) $("yFile").value = "";
+});
+$("ytLogin").addEventListener("click", () =>
+  submit("/api/setup/youtube/login", new FormData(), $("ytLogin"), $("resYoutube"),
+         "Google-Fenster ist offen — dort anmelden und den Kanal wählen …"));
+document.querySelectorAll(".acc .go[data-kanal]").forEach(btn => btn.addEventListener("click", async () => {
+  const k = btn.dataset.kanal, box = k === "meta" ? "Meta" : "Threads";
+  const field = $("tok" + box), res = $("res" + box);
+  if(!field.value.trim()){ res.className = "res fail"; res.textContent = "Bitte ein Token einfügen."; return; }
+  const fd = new FormData(); fd.append("token", field.value.trim());
+  if(await submit(`/api/tokens/${k}`, fd, btn, res, "wandle um …")) field.value = "";  // Token nicht stehen lassen
+}));
+
+loadVersion();
+loadStatus();
+loadHistory();
+loadPlan();
+setInterval(() => { loadPlan(); loadHistory(); }, 30000);  // Timer-Posts erscheinen von selbst
+</script>
+</body>
+</html>

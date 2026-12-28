@@ -1,0 +1,15 @@
+# Geheimnisse und persönliche Einstellungen
+.env
+client_secret*.json
+config.json
+
+# Laufzeitdaten: Tokens, Uploads, Verlauf, Pläne
+data/
+geplant/
+
+# Fremde Programme und Python-Reste
+cloudflared*
+__pycache__/
+*.pyc
+testumgebung/
+.venv/

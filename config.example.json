@@ -1,0 +1,14 @@
+{
+  "youtube": {
+    "client_secret_file": "client_secret.json",
+    "token_file": "data/youtube_token.json",
+    "privacy": "public",
+    "channel_id": ""
+  },
+  "meta": {
+    "public_base_url": ""
+  },
+  "timer": {
+    "max_verspaetung_stunden": 12
+  }
+}
